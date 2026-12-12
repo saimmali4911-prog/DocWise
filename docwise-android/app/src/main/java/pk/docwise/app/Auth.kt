@@ -52,7 +52,7 @@ fun Login() {
     Screen {
         BrandHeader(t("loginSubtitle"))
         Panel {
-            Field(t("email"), email, { email = it }, keyboard = KeyboardType.Email, placeholder = "name@example.com", error = if (tried && email.isBlank()) required else null)
+            Field("Email/Username", email, { email = it }, keyboard = KeyboardType.Email, placeholder = "name@example.com", error = if (tried && email.isBlank()) required else null)
             Field(t("password"), pw, { pw = it }, password = true, placeholder = "••••••••", error = if (tried && pw.isEmpty()) required else null)
             Box(Modifier.fillMaxWidth().padding(bottom = 12.dp), contentAlignment = Alignment.CenterEnd) {
                 T(t("forgot"), color = C.primary, bold = true, size = 13, modifier = Modifier.clickable { nav.navigate("forgot") })
