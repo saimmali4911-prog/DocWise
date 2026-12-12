@@ -51,9 +51,9 @@ fun Login() {
     val nav = LocalNav.current; val scope = rememberCoroutineScope()
     var email by remember { mutableStateOf("") }; var pw by remember { mutableStateOf("") }
     var tried by remember { mutableStateOf(false) }; val busy = remember { mutableStateOf(false) }
-    val required = "This field is required"
+    val required = t("fieldRequired")
     Screen {
-        BrandHeader("Sign in to consult verified doctors and check symptoms safely.")
+        BrandHeader(t("loginSubtitle"))
         Panel {
             Field(t("email"), email, { email = it }, keyboard = KeyboardType.Email, placeholder = "name@example.com", error = if (tried && email.isBlank()) required else null)
             Field(t("password"), pw, { pw = it }, password = true, placeholder = "••••••••", error = if (tried && pw.isEmpty()) required else null)
@@ -68,8 +68,8 @@ fun Login() {
                 }
             }
         }
-        Btn("Create Patient Account · ${t("register")}", kind = "ghost") { nav.navigate("register") }
-        Btn("🩺 Doctor Portal / Registration", kind = "ghost") { nav.navigate("doctorRegister") }
+        Btn("${t("createPatientAccount")} · ${t("register")}", kind = "ghost") { nav.navigate("register") }
+        Btn("🩺 ${t("doctorPortal")}", kind = "ghost") { nav.navigate("doctorRegister") }
         Disclaimer()
     }
 }
@@ -80,14 +80,14 @@ fun Register() {
     var name by remember { mutableStateOf("") }; var email by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }; var pw by remember { mutableStateOf("") }
     var tried by remember { mutableStateOf(false) }; val busy = remember { mutableStateOf(false) }
-    val required = "This field is required"
+    val required = t("fieldRequired")
     val nameErr = when { name.isBlank() -> required; !Regex("^[\\p{L}\\s]+$").matches(name) -> "Letters and spaces only (no numbers or special symbols)"; else -> null }
     val emailErr = if (email.isBlank()) required else null
     val phoneErr = if (phone.isNotEmpty() && !Regex("^\\d{1,11}$").matches(phone)) "Numbers only (maximum 11 digits)" else null
     val pwErr = when { pw.isEmpty() -> required; pw.length < 8 -> "Password must be at least 8 characters"; else -> null }
     Screen {
-        H("Create Account", TextAlign.Center)
-        T("Join DocWise for telemedicine, reports, and specialist guidance.", muted = true, align = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(bottom = 20.dp))
+        H(t("createAccount"), TextAlign.Center)
+        T(t("registerSubtitle"), muted = true, align = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(bottom = 20.dp))
         Panel {
             Field(t("name"), name, { name = it }, placeholder = "e.g. Ali Khan", error = if (tried) nameErr else null)
             Field(t("email"), email, { email = it }, keyboard = KeyboardType.Email, placeholder = "name@example.com", error = if (tried) emailErr else null)
@@ -101,7 +101,7 @@ fun Register() {
                 }
             }
         }
-        Btn("Already have an account? Log In", kind = "ghost") { nav.navigate("login") { popUpTo("login") { inclusive = true } } }
+        Btn(t("alreadyHaveAccount"), kind = "ghost") { nav.navigate("login") { popUpTo("login") { inclusive = true } } }
         Disclaimer()
     }
 }
@@ -113,21 +113,21 @@ fun Forgot() {
     var email by remember { mutableStateOf("") }; var code by remember { mutableStateOf("") }; var pw by remember { mutableStateOf("") }
     val busy = remember { mutableStateOf(false) }
     Screen {
-        H("Reset Password", TextAlign.Center)
-        T("We'll send an OTP verification code to your email.", muted = true, align = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(bottom = 20.dp))
+        H(t("resetPassword"), TextAlign.Center)
+        T(t("forgotSubtitle"), muted = true, align = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(bottom = 20.dp))
         Panel {
             when (step) {
                 1 -> {
-                    Field("Your Registered Email", email, { email = it }, keyboard = KeyboardType.Email, placeholder = "name@example.com")
-                    Btn("Send Verification Code", loading = busy.value) { scope.go(busy) { Api.post("/auth/forgot-password", mapOf("email" to email.trim())); step = 2 } }
+                    Field(t("registeredEmail"), email, { email = it }, keyboard = KeyboardType.Email, placeholder = "name@example.com")
+                    Btn(t("sendCode"), loading = busy.value) { scope.go(busy) { Api.post("/auth/forgot-password", mapOf("email" to email.trim())); step = 2 } }
                 }
                 2 -> {
-                    Field("6-Digit Verification Code", code, { code = it }, keyboard = KeyboardType.NumberPassword, maxLen = 6, placeholder = "123456")
-                    Btn("Verify Code", loading = busy.value) { scope.go(busy) { Api.post("/auth/verify-otp", mapOf("email" to email.trim(), "code" to code)); step = 3 } }
+                    Field(t("otpCode"), code, { code = it }, keyboard = KeyboardType.NumberPassword, maxLen = 6, placeholder = "123456")
+                    Btn(t("verifyCode"), loading = busy.value) { scope.go(busy) { Api.post("/auth/verify-otp", mapOf("email" to email.trim(), "code" to code)); step = 3 } }
                 }
                 else -> {
-                    Field("New Password (8+ characters)", pw, { pw = it }, password = true, placeholder = "••••••••")
-                    Btn("Update Password", loading = busy.value) {
+                    Field(t("newPassword"), pw, { pw = it }, password = true, placeholder = "••••••••")
+                    Btn(t("updatePassword"), loading = busy.value) {
                         scope.go(busy) {
                             Api.post("/auth/reset-password", mapOf("email" to email.trim(), "code" to code, "newPassword" to pw))
                             Ui.toast("Password updated successfully"); nav.popBackStack()
@@ -136,7 +136,7 @@ fun Forgot() {
                 }
             }
         }
-        Btn("Back to Login", kind = "ghost") { nav.popBackStack() }
+        Btn(t("backToLogin"), kind = "ghost") { nav.popBackStack() }
     }
 }
 
@@ -150,31 +150,31 @@ fun DoctorRegister() {
     var gender by remember { mutableStateOf("male") }; val langs = remember { mutableStateListOf("Urdu") }
     var loc by remember { mutableStateOf(31.5204 to 74.3587) } // Lahore centre
     var tried by remember { mutableStateOf(false) }; val busy = remember { mutableStateOf(false) }
-    val required = "This field is required"
+    val required = t("fieldRequired")
     val locate = rememberLocator { la, ln -> loc = la to ln; Ui.toast("Clinic GPS location captured.") }
     LaunchedEffect(Unit) { quiet { specs = Api.get("/doctors/specialties").list } }
     val nameErr = when { name.isBlank() -> required; !Regex("^[\\p{L}\\s.]+$").matches(name) -> "Letters and spaces only (no numbers or symbols)"; else -> null }
     val pwErr = when { pw.isEmpty() -> required; pw.length < 8 -> "Password must be at least 8 characters"; else -> null }
     Screen {
-        H("Doctor Registration", TextAlign.Center)
-        T("Join the DocWise PMDC-verified clinical network.", muted = true, align = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(bottom = 20.dp))
+        H(t("doctorRegistration"), TextAlign.Center)
+        T(t("doctorRegSubtitle"), muted = true, align = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(bottom = 20.dp))
         Panel {
-            Field("Full Name (with Dr. prefix)", name, { name = it }, placeholder = "Dr. Sara Khan", error = if (tried) nameErr else null)
-            Field("Official Email", email, { email = it }, keyboard = KeyboardType.Email, placeholder = "dr.sara@example.com", error = if (tried && email.isBlank()) required else null)
-            Field("Password (8+ chars)", pw, { pw = it }, password = true, placeholder = "••••••••", error = if (tried) pwErr else null)
-            Field("PMDC Registration #", pmdc, { pmdc = it }, placeholder = "12345-P", error = if (tried && pmdc.isBlank()) required else null)
-            Field("Qualifications", quals, { quals = it }, placeholder = "MBBS, FCPS", error = if (tried && quals.isBlank()) required else null)
-            Field("Years of Experience", exp, { exp = it }, keyboard = KeyboardType.Number, placeholder = "5")
-            Field("Consultation Fee (PKR)", fee, { fee = it }, keyboard = KeyboardType.Number, placeholder = "2000", error = if (tried && fee.isBlank()) required else null)
-            Field("Clinic / Hospital Address", addr, { addr = it }, placeholder = "Gulberg, Lahore", error = if (tried && addr.isBlank()) required else null)
-            Label("PRIMARY SPECIALTY")
+            Field(t("drFullName"), name, { name = it }, placeholder = "Dr. Sara Khan", error = if (tried) nameErr else null)
+            Field(t("officialEmail"), email, { email = it }, keyboard = KeyboardType.Email, placeholder = "dr.sara@example.com", error = if (tried && email.isBlank()) required else null)
+            Field("${t("password")} (8+ chars)", pw, { pw = it }, password = true, placeholder = "••••••••", error = if (tried) pwErr else null)
+            Field(t("pmdcNum"), pmdc, { pmdc = it }, placeholder = "12345-P", error = if (tried && pmdc.isBlank()) required else null)
+            Field(t("qualifications"), quals, { quals = it }, placeholder = "MBBS, FCPS", error = if (tried && quals.isBlank()) required else null)
+            Field(t("expYears"), exp, { exp = it }, keyboard = KeyboardType.Number, placeholder = "5")
+            Field(t("feePkr"), fee, { fee = it }, keyboard = KeyboardType.Number, placeholder = "2000", error = if (tried && fee.isBlank()) required else null)
+            Field(t("clinicAddress"), addr, { addr = it }, placeholder = "Gulberg, Lahore", error = if (tried && addr.isBlank()) required else null)
+            Label(t("primarySpecialty"))
             Chips { specs.forEach { s -> Chip(s["name"].s, sid == s["id"].s) { sid = s["id"].s } } }
-            Label("GENDER")
-            Chips { listOf("male", "female").forEach { g -> Chip(if (g == "male") "Male" else "Female", gender == g) { gender = g } } }
-            Label("CONSULTATION LANGUAGES")
+            Label(t("gender"))
+            Chips { listOf("male" to t("male"), "female" to t("female")).forEach { (g, gl) -> Chip(gl, gender == g) { gender = g } } }
+            Label(t("consultationLanguages"))
             Chips { listOf("Urdu", "English", "Punjabi").forEach { l -> Chip(l, l in langs) { if (l in langs) langs.remove(l) else langs.add(l) } } }
-            Btn("📍 Set Current Location as Clinic Pin", kind = "ghost") { locate() }
-            Btn("Submit for PMDC Verification", loading = busy.value) {
+            Btn(t("setLocationPin"), kind = "ghost") { locate() }
+            Btn(t("submitPmdc"), loading = busy.value) {
                 tried = true
                 if (sid.isEmpty()) { Ui.toast("Please select your primary specialty."); return@Btn }
                 if (nameErr != null || pwErr != null || listOf(email, pmdc, quals, fee, addr).any { it.isBlank() }) return@Btn
@@ -190,7 +190,7 @@ fun DoctorRegister() {
                 }
             }
         }
-        Btn("Already Registered? Log In", kind = "ghost") { nav.navigate("login") { popUpTo("login") { inclusive = true } } }
+        Btn(t("alreadyRegisteredLogin"), kind = "ghost") { nav.navigate("login") { popUpTo("login") { inclusive = true } } }
         Disclaimer()
     }
 }
