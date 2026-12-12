@@ -17,6 +17,15 @@ const GROQ_API_KEY = process.env.GROQ_API_KEY;
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
+// Test Supabase connection on startup
+supabase.from('specialties').select('*').limit(1).then(({ data, error }) => {
+    if (error) {
+        console.log('⚠️ Supabase connection warning:', error.message);
+    } else {
+        console.log('✅ Successfully connected to Supabase database!');
+    }
+});
+
 // Middleware to verify JWT
 const authenticateToken = (req, res, next) => {
     const authHeader = req.headers['authorization'];
