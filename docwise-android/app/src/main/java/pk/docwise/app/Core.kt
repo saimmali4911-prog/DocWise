@@ -196,7 +196,7 @@ private val D = mapOf(
     "describe" to ("Describe your problem" to "اپنا مسئلہ بتائیں"),
     "find" to ("Find doctors" to "ڈاکٹر تلاش کریں"),
     "appts" to ("Appointments" to "اپائنٹمنٹس"),
-    "reports" to ("Medical reports" to "میڈیکل رپورٹس"),
+    "reports" to ("Reports" to "رپورٹس"),
     "family" to ("Family profiles" to "خاندانی پروفائل"),
     "notif" to ("Notifications" to "اطلاعات"),
     "profile" to ("Profile" to "پروفائل"),
