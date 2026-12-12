@@ -92,28 +92,39 @@ app.post('/api/auth/login', async (req, res) => {
     try {
         const { email, password } = req.body;
         if (!email || !password) {
-            return res.status(400).json({ error: 'Email and password are required' });
+            return res.status(400).json({ error: 'Email/Username and password are required' });
         }
 
-        const { data: user, error } = await supabase
+        const input = email.trim();
+        // Query user by email OR name (username) in Supabase
+        const { data: users, error } = await supabase
             .from('users')
             .select('*')
-            .eq('email', email.trim().toLowerCase())
-            .single();
+            .or(`email.eq.${input.toLowerCase()},name.ilike.${input}`);
 
-        if (user && await bcrypt.compare(password, user.password)) {
-            const token = jwt.sign({ id: user.id, email: user.email, role: user.role, name: user.name }, JWT_SECRET);
-            return res.json({ token, user: { id: user.id, name: user.name, role: user.role } });
+        let matchedUser = null;
+        if (users && users.length > 0) {
+            for (const u of users) {
+                if (await bcrypt.compare(password, u.password)) {
+                    matchedUser = u;
+                    break;
+                }
+            }
         }
 
-        if (email === 'admin@docwise.pk' && password === 'admin123') {
+        if (matchedUser) {
+            const token = jwt.sign({ id: matchedUser.id, email: matchedUser.email, role: matchedUser.role, name: matchedUser.name }, JWT_SECRET);
+            return res.json({ token, user: { id: matchedUser.id, name: matchedUser.name, role: matchedUser.role } });
+        }
+
+        if (input.toLowerCase() === 'admin@docwise.pk' && password === 'admin123') {
             const user = { id: 'adm_1', name: 'Admin', role: 'admin' };
             return res.json({ token: jwt.sign(user, JWT_SECRET), user });
         }
 
-        return res.status(401).json({ error: 'Invalid email or password' });
+        return res.status(401).json({ error: 'Invalid email/username or password' });
     } catch (e) {
-        return res.status(401).json({ error: 'Invalid email or password' });
+        return res.status(401).json({ error: 'Invalid email/username or password' });
     }
 });
 
@@ -184,7 +195,7 @@ app.post('/api/auth/reset-password', async (req, res) => {
         otpStore.delete(email.trim().toLowerCase());
         res.json({ success: true });
     } catch (e) {
-        res.status(400).json({ error: e.message || 'Password reset failed' });
+        return res.status(400).json({ error: e.message || 'Password reset failed' });
     }
 });
 
@@ -210,7 +221,7 @@ app.post('/api/auth/change-password', authenticateToken, async (req, res) => {
 
         res.json({ success: true });
     } catch (e) {
-        res.status(400).json({ error: e.message || 'Password change failed' });
+        return res.status(400).json({ error: e.message || 'Password change failed' });
     }
 });
 
@@ -378,5 +389,5 @@ app.post('/api/prescriptions', authenticateToken, (req, res) => res.json({ succe
 app.put('/api/prescriptions/:id', authenticateToken, (req, res) => res.json({ success: true }));
 
 app.listen(PORT, () => {
-    console.log(`DocWise Node.js backend running on port ${PORT} with Nodemailer OTP & Supabase`);
+    console.log(`DocWise Node.js backend running on port ${PORT} supporting Email or Username login`);
 });
