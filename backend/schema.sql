@@ -120,3 +120,17 @@ create table if not exists reviews (
   hidden boolean default false,
   created_at timestamp with time zone default timezone('utc'::text, now()) not null
 );
+
+-- Disable Row Level Security (RLS) & Grant Full Permissions
+alter table users disable row level security;
+alter table specialties disable row level security;
+alter table doctors disable row level security;
+alter table appointments disable row level security;
+alter table reports disable row level security;
+alter table family_profiles disable row level security;
+alter table health_profiles disable row level security;
+alter table notifications disable row level security;
+alter table reviews disable row level security;
+
+grant all on all tables in schema public to anon, authenticated, service_role;
+grant all on all sequences in schema public to anon, authenticated, service_role;
