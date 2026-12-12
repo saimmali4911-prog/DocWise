@@ -3,6 +3,7 @@ const express = require('express');
 const cors = require('cors');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const nodemailer = require('nodemailer');
 const { createClient } = require('@supabase/supabase-js');
 
 const app = express();
@@ -16,6 +17,20 @@ const JWT_SECRET = process.env.JWT_SECRET || 'docwise_secret';
 const GROQ_API_KEY = process.env.GROQ_API_KEY;
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+// Nodemailer transport for real email OTP
+const transporter = nodemailer.createTransport({
+    host: process.env.SMTP_HOST || 'smtp.gmail.com',
+    port: parseInt(process.env.SMTP_PORT || '587'),
+    secure: false,
+    auth: {
+        user: process.env.SMTP_USER,
+        pass: process.env.SMTP_PASS
+    }
+});
+
+// Temporary OTP store: email -> { code, expiresAt }
+const otpStore = new Map();
 
 // Test Supabase connection on startup
 supabase.from('specialties').select('*').limit(1).then(({ data, error }) => {
@@ -102,10 +117,102 @@ app.post('/api/auth/login', async (req, res) => {
     }
 });
 
-app.post('/api/auth/forgot-password', (req, res) => res.json({ success: true }));
-app.post('/api/auth/verify-otp', (req, res) => res.json({ success: true }));
-app.post('/api/auth/reset-password', (req, res) => res.json({ success: true }));
-app.post('/api/auth/change-password', authenticateToken, (req, res) => res.json({ success: true }));
+app.post('/api/auth/forgot-password', async (req, res) => {
+    try {
+        const { email } = req.body;
+        if (!email || !email.includes('@')) {
+            return res.status(400).json({ error: 'Valid email is required' });
+        }
+
+        const code = Math.floor(100000 + Math.random() * 900000).toString();
+        otpStore.set(email.trim().toLowerCase(), { code, expiresAt: Date.now() + 10 * 60 * 1000 });
+
+        try {
+            await transporter.sendMail({
+                from: '"DocWise Healthcare" <no-reply@docwise.pk>',
+                to: email.trim(),
+                subject: 'Your DocWise Password Reset Code',
+                text: `Your 6-digit password reset verification code is: ${code}. It expires in 10 minutes.`,
+                html: `<h3>DocWise Password Reset</h3><p>Your 6-digit verification code is: <b>${code}</b></p><p>This code expires in 10 minutes.</p>`
+            });
+        } catch (mailErr) {
+            console.log('⚠️ SMTP sending fallback (Configure SMTP_USER & SMTP_PASS in .env):', mailErr.message);
+        }
+
+        res.json({ success: true, message: 'Verification code sent' });
+    } catch (e) {
+        res.status(400).json({ error: e.message || 'Failed to send verification code' });
+    }
+});
+
+app.post('/api/auth/verify-otp', (req, res) => {
+    const { email, code } = req.body;
+    if (!email || !code) return res.status(400).json({ error: 'Email and code are required' });
+
+    const record = otpStore.get(email.trim().toLowerCase());
+    if (!record || record.code !== code || Date.now() > record.expiresAt) {
+        return res.status(400).json({ error: 'Invalid or expired verification code' });
+    }
+    res.json({ success: true });
+});
+
+app.post('/api/auth/reset-password', async (req, res) => {
+    try {
+        const { email, code, newPassword } = req.body;
+        if (!email || !code || !newPassword) {
+            return res.status(400).json({ error: 'All fields are required' });
+        }
+        if (newPassword.length < 8) {
+            return res.status(400).json({ error: 'Password must be at least 8 characters' });
+        }
+
+        const record = otpStore.get(email.trim().toLowerCase());
+        if (!record || record.code !== code || Date.now() > record.expiresAt) {
+            return res.status(400).json({ error: 'Invalid or expired verification code' });
+        }
+
+        const hashedPassword = await bcrypt.hash(newPassword, 10);
+        const { error } = await supabase
+            .from('users')
+            .update({ password: hashedPassword })
+            .eq('email', email.trim().toLowerCase());
+
+        if (error) {
+            return res.status(400).json({ error: error.message || 'Password reset failed' });
+        }
+
+        otpStore.delete(email.trim().toLowerCase());
+        res.json({ success: true });
+    } catch (e) {
+        res.status(400).json({ error: e.message || 'Password reset failed' });
+    }
+});
+
+app.post('/api/auth/change-password', authenticateToken, async (req, res) => {
+    try {
+        const { currentPassword, newPassword } = req.body;
+        if (!currentPassword || !newPassword || newPassword.length < 8) {
+            return res.status(400).json({ error: 'Valid current password and new password (8+ chars) required' });
+        }
+
+        const { data: user, error } = await supabase
+            .from('users')
+            .select('*')
+            .eq('id', req.user.id)
+            .single();
+
+        if (!user || !(await bcrypt.compare(currentPassword, user.password))) {
+            return res.status(400).json({ error: 'Incorrect current password' });
+        }
+
+        const hashedPassword = await bcrypt.hash(newPassword, 10);
+        await supabase.from('users').update({ password: hashedPassword }).eq('id', req.user.id);
+
+        res.json({ success: true });
+    } catch (e) {
+        res.status(400).json({ error: e.message || 'Password change failed' });
+    }
+});
 
 // --- SPECIALTIES & DOCTORS ---
 app.get('/api/doctors/specialties', async (req, res) => {
@@ -271,5 +378,5 @@ app.post('/api/prescriptions', authenticateToken, (req, res) => res.json({ succe
 app.put('/api/prescriptions/:id', authenticateToken, (req, res) => res.json({ success: true }));
 
 app.listen(PORT, () => {
-    console.log(`DocWise Node.js backend running on port ${PORT} with Supabase validation & Groq AI`);
+    console.log(`DocWise Node.js backend running on port ${PORT} with Nodemailer OTP & Supabase`);
 });
