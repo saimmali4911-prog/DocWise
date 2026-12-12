@@ -152,14 +152,22 @@ fun Field(
     keyboard: KeyboardType = KeyboardType.Text, password: Boolean = false, multiline: Boolean = false,
     error: String? = null, placeholder: String = "", maxLen: Int = Int.MAX_VALUE,
 ) {
+    var showPassword by remember { mutableStateOf(false) }
     Column(modifier.fillMaxWidth().padding(bottom = 14.dp)) {
         OutlinedTextField(
             value = value, onValueChange = { if (it.length <= maxLen) onChange(it) },
             modifier = Modifier.fillMaxWidth(), label = { Text(label) },
             placeholder = if (placeholder.isEmpty()) null else ({ Text(placeholder, color = C.subtle) }),
             isError = error != null, singleLine = !multiline, minLines = if (multiline) 3 else 1,
-            visualTransformation = if (password) PasswordVisualTransformation() else VisualTransformation.None,
+            visualTransformation = if (password && !showPassword) PasswordVisualTransformation() else VisualTransformation.None,
             keyboardOptions = KeyboardOptions(keyboardType = if (password) KeyboardType.Password else keyboard),
+            trailingIcon = if (password) {
+                {
+                    IconButton(onClick = { showPassword = !showPassword }) {
+                        Text(if (showPassword) "👁️‍🗨️" else "👁️", fontSize = 16.sp)
+                    }
+                }
+            } else null,
             shape = RoundedCornerShape(14.dp),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedTextColor = C.text, unfocusedTextColor = C.text, focusedContainerColor = C.inputBg,
