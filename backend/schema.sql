@@ -14,7 +14,7 @@ create table if not exists users (
 
 -- 2. Specialties Table
 create table if not exists specialties (
-  id uuid default gen_random_uuid() primary key,
+  id text primary key,
   name text unique not null
 );
 
