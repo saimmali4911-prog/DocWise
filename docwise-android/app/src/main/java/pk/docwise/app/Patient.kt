@@ -634,7 +634,7 @@ fun Profile() {
             else Box(Modifier.size(80.dp).clip(CircleShape).background(C.chip), contentAlignment = Alignment.Center) { T((p["name"].s.ifEmpty { "?" }).take(1), size = 30, bold = true, color = C.primary) }
             Box(Modifier.weight(1f).padding(start = 12.dp)) { Btn("Change photo", kind = "ghost") { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) } }
         }
-        Panel { T("${p["email"].s} · ${user?.role ?: ""}", muted = true); Field(t("name"), name, { name = it }); Btn("Save") { save(mapOf("name" to name)) } }
+        Panel { T(p["email"].s, muted = true); Field(t("name"), name, { name = it }); Btn("Save") { save(mapOf("name" to name)) } }
         Panel {
             T("Appearance", bold = true, modifier = Modifier.padding(bottom = 8.dp))
             Chips { listOf("light" to "Light", "dark" to "Dark").forEach { (k, l) -> Chip(l, Session.theme == k) { Session.setTheme(k) } } }
