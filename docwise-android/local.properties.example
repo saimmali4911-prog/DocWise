@@ -1,0 +1,5 @@
+# Copy to local.properties (Android Studio also adds sdk.dir there)
+# Your backend. Real phone on Wi-Fi: http://<your-PC-LAN-IP>:4000   Emulator: http://10.0.2.2:4000
+API_URL=http://10.0.2.2:4000
+# Only needed for the doctors-on-map screen (Google Maps SDK for Android key)
+MAPS_API_KEY=YOUR_GOOGLE_MAPS_API_KEY

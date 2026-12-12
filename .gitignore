@@ -1,0 +1,14 @@
+# Android
+/build/
+/.gradle/
+/docwise-android/.gradle/
+/docwise-android/app/build/
+/docwise-android/.idea/
+/.idea/
+*.iml
+local.properties
+.DS_Store
+
+# Node / Backend
+/backend/node_modules/
+/backend/.env
