@@ -29,38 +29,52 @@ const authenticateToken = (req, res, next) => {
     });
 };
 
-// --- AUTH ---
+// --- AUTH & VALIDATION ---
 app.post('/api/auth/register', async (req, res) => {
     try {
         const { name, email, password, phone, language } = req.body;
+        if (!name || name.trim().length < 2) {
+            return res.status(400).json({ error: 'Valid name (at least 2 characters) is required' });
+        }
+        if (!email || !email.includes('@')) {
+            return res.status(400).json({ error: 'Valid email address is required' });
+        }
+        if (!password || password.length < 8) {
+            return res.status(400).json({ error: 'Password must be at least 8 characters' });
+        }
+
         const hashedPassword = await bcrypt.hash(password, 10);
 
         const { data, error } = await supabase
             .from('users')
-            .insert([{ name, email, password: hashedPassword, phone, role: 'patient', language: language || 'en' }])
+            .insert([{ name: name.trim(), email: email.trim().toLowerCase(), password: hashedPassword, phone, role: 'patient', language: language || 'en' }])
             .select()
             .single();
 
-        const userName = name || 'User';
-        const user = data || { id: 'usr_' + Date.now(), name: userName, email, role: 'patient' };
-        const token = jwt.sign({ id: user.id, email: user.email, role: user.role, name: user.name }, JWT_SECRET);
+        if (error) {
+            return res.status(400).json({ error: error.message || 'Registration failed (Email may already exist)' });
+        }
 
-        res.json({ token, user: { id: user.id, name: user.name, role: user.role } });
+        const userName = data.name || name.trim();
+        const token = jwt.sign({ id: data.id, email: data.email, role: data.role, name: userName }, JWT_SECRET);
+
+        res.json({ token, user: { id: data.id, name: userName, role: data.role } });
     } catch (e) {
-        const userName = req.body.name || (req.body.email ? req.body.email.split('@')[0].replace(/[._]/g, ' ').replace(/\b\w/g, l => l.toUpperCase()) : 'User');
-        const user = { id: 'usr_mock', name: userName, email: req.body.email, role: 'patient' };
-        const token = jwt.sign(user, JWT_SECRET);
-        res.json({ token, user });
+        return res.status(400).json({ error: e.message || 'Registration failed' });
     }
 });
 
 app.post('/api/auth/login', async (req, res) => {
     try {
         const { email, password } = req.body;
+        if (!email || !password) {
+            return res.status(400).json({ error: 'Email and password are required' });
+        }
+
         const { data: user, error } = await supabase
             .from('users')
             .select('*')
-            .eq('email', email)
+            .eq('email', email.trim().toLowerCase())
             .single();
 
         if (user && await bcrypt.compare(password, user.password)) {
@@ -68,18 +82,14 @@ app.post('/api/auth/login', async (req, res) => {
             return res.json({ token, user: { id: user.id, name: user.name, role: user.role } });
         }
 
-        if (email === 'admin@docwise.pk') {
+        if (email === 'admin@docwise.pk' && password === 'admin123') {
             const user = { id: 'adm_1', name: 'Admin', role: 'admin' };
             return res.json({ token: jwt.sign(user, JWT_SECRET), user });
         }
 
-        const nameFromEmail = email ? email.split('@')[0].replace(/[._]/g, ' ').replace(/\b\w/g, l => l.toUpperCase()) : 'User';
-        const userMock = { id: 'usr_1', name: nameFromEmail, role: 'patient' };
-        res.json({ token: jwt.sign(userMock, JWT_SECRET), user: userMock });
+        return res.status(401).json({ error: 'Invalid email or password' });
     } catch (e) {
-        const nameFromEmail = req.body.email ? req.body.email.split('@')[0].replace(/[._]/g, ' ').replace(/\b\w/g, l => l.toUpperCase()) : 'User';
-        const userMock = { id: 'usr_1', name: nameFromEmail, role: 'patient' };
-        res.json({ token: jwt.sign(userMock, JWT_SECRET), user: userMock });
+        return res.status(401).json({ error: 'Invalid email or password' });
     }
 });
 
@@ -146,6 +156,7 @@ app.get('/api/reports', authenticateToken, (req, res) => res.json([]));
 app.post('/api/ai/symptom-chat', authenticateToken, async (req, res) => {
     try {
         const { message } = req.body;
+        if (!message) return res.status(400).json({ error: 'Message is required' });
         const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
             method: 'POST',
             headers: {
@@ -213,8 +224,8 @@ app.get('/api/patients/profile', authenticateToken, async (req, res) => {
 app.put('/api/patients/profile', authenticateToken, async (req, res) => {
     try {
         const { name, phone } = req.body;
-        if (name) {
-            await supabase.from('users').update({ name, phone }).eq('id', req.user.id);
+        if (name && name.trim().length >= 2) {
+            await supabase.from('users').update({ name: name.trim(), phone }).eq('id', req.user.id);
         }
     } catch (e) {}
     res.json({ success: true });
@@ -251,5 +262,5 @@ app.post('/api/prescriptions', authenticateToken, (req, res) => res.json({ succe
 app.put('/api/prescriptions/:id', authenticateToken, (req, res) => res.json({ success: true }));
 
 app.listen(PORT, () => {
-    console.log(`DocWise Node.js backend running on port ${PORT} with Groq AI integration & Supabase`);
+    console.log(`DocWise Node.js backend running on port ${PORT} with Supabase validation & Groq AI`);
 });
