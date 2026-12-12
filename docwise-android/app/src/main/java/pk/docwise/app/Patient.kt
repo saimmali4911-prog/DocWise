@@ -636,10 +636,6 @@ fun Profile() {
         }
         Panel { T("${p["email"].s} · ${user?.role ?: ""}", muted = true); Field(t("name"), name, { name = it }); Btn("Save") { save(mapOf("name" to name)) } }
         Panel {
-            T("Language", bold = true, modifier = Modifier.padding(bottom = 8.dp))
-            Chips { listOf("en" to "English", "ur" to "اردو").forEach { (k, l) -> Chip(l, Session.lang == k) { Session.setLang(k); save(mapOf("language" to k)) } } }
-        }
-        Panel {
             T("Appearance", bold = true, modifier = Modifier.padding(bottom = 8.dp))
             Chips { listOf("light" to "Light", "dark" to "Dark").forEach { (k, l) -> Chip(l, Session.theme == k) { Session.setTheme(k) } } }
         }

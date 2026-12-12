@@ -32,15 +32,12 @@ fun BrandHeader(subtitle: String? = null) {
 @Composable
 fun Onboarding() {
     val nav = LocalNav.current
-    var lang by remember { mutableStateOf(Session.lang) }
     Screen {
         BrandHeader(t("tagline"))
-        Panel {
-            T("Select Language / زبان منتخب کریں", bold = true, modifier = Modifier.padding(bottom = 12.dp))
-            Chips { listOf("en" to "English", "ur" to "اردو").forEach { (k, l) -> Chip(l, lang == k) { lang = k; Session.setLang(k) } } }
-        }
-        Btn("Continue in ${if (lang == "ur") "اردو" else "English"} →") {
-            Session.setLang(lang); nav.navigate("login") { popUpTo("onboarding") { inclusive = true } }
+        Spacer(Modifier.height(20.dp))
+        Btn("Get Started →") {
+            Session.setLang("en")
+            nav.navigate("login") { popUpTo("onboarding") { inclusive = true } }
         }
         Disclaimer()
     }
